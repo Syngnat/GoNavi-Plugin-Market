@@ -41,6 +41,8 @@ type Server struct {
 	now           func() time.Time
 	limitMu       sync.Mutex
 	limits        map[string]requestLimit
+	anonymousMu   sync.Mutex
+	anonymous     map[string]requestLimit
 	slots         chan struct{}
 	uploadSlots   chan struct{}
 	artifactSlots chan struct{}
@@ -78,7 +80,7 @@ func NewServer(o ServerOptions) (*Server, error) {
 		logger.Infof("market: host checker configured at %s", o.HostBinary)
 	}
 	return &Server{repo: o.Repository, artifacts: o.Artifacts, identity: o.Identity, releases: o.Releases, publicURL: base, secure: secure, now: o.Clock,
-		limits: make(map[string]requestLimit), slots: make(chan struct{}, 64), uploadSlots: make(chan struct{}, 2), artifactSlots: make(chan struct{}, 2),
+		limits: make(map[string]requestLimit), anonymous: make(map[string]requestLimit), slots: make(chan struct{}, 64), uploadSlots: make(chan struct{}, 2), artifactSlots: make(chan struct{}, 2),
 		host: hostChecker{binary: o.HostBinary}}, nil // Two artifact operations bound archive and object-store snapshots.
 }
 
@@ -98,6 +100,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/plugins/{id}/ratings/{rating}/replies/{reply}", pluginRoute(s.deleteReply))
 	mux.HandleFunc("PUT /api/v1/plugins/{id}/rating", pluginRoute(s.rate))
 	mux.HandleFunc("DELETE /api/v1/plugins/{id}/rating", pluginRoute(s.deleteRating))
+	mux.HandleFunc("PUT /api/v1/plugins/{id}/rating/anonymous", pluginRoute(s.anonymousRating))
 	mux.HandleFunc("POST /api/v1/reports", s.report)
 	mux.HandleFunc("POST /api/v1/submissions", s.submit)
 	mux.HandleFunc("GET /api/v1/submissions", s.submissions)
@@ -188,6 +191,30 @@ func (s *Server) allowWrite(r *http.Request) bool {
 	limit.count++
 	s.limits[host] = limit
 	return limit.count <= 120
+}
+
+func (s *Server) allowAnonymousRating(installationID string) bool {
+	key := secretHash(installationID)
+	now := s.now()
+	s.anonymousMu.Lock()
+	defer s.anonymousMu.Unlock()
+	limit, exists := s.anonymous[key]
+	if !exists && len(s.anonymous) >= 8192 {
+		for candidate, entry := range s.anonymous {
+			if !entry.reset.After(now) {
+				delete(s.anonymous, candidate)
+			}
+		}
+		if len(s.anonymous) >= 8192 {
+			return false
+		}
+	}
+	if !limit.reset.After(now) {
+		limit = requestLimit{reset: now.Add(time.Minute)}
+	}
+	limit.count++
+	s.anonymous[key] = limit
+	return limit.count <= 10
 }
 
 func decodeJSON(w http.ResponseWriter, r *http.Request, target any) error {

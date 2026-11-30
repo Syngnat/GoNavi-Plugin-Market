@@ -4,8 +4,8 @@
 
 ## 职责边界
 
-- **桌面客户端**：匿名只读。只调用 `/api/v1/plugins`、版本、artifact 下载与公开评分读取；提供安装、更新、权限确认。不提供登录、退出、设备授权轮询、发布、评分写入入口。
-- **市场网站**：唯一账号与写入入口。GitHub OAuth + HttpOnly 会话 Cookie + `X-GoNavi-CSRF`；调用 `/api/v1/auth/web/*`、`/api/v1/publisher/*` 与评分写入。
+- **桌面客户端**：无账号。调用 `/api/v1/plugins`、版本、artifact 下载与公开评分读取；提供安装、更新、权限确认，并用本机安装标识匿名保存评分/评论。不提供登录、退出、设备授权轮询、发布或账号评分管理。
+- **市场网站**：唯一账号写入入口。GitHub OAuth + HttpOnly 会话 Cookie + `X-GoNavi-CSRF`；调用 `/api/v1/auth/web/*`、`/api/v1/publisher/*` 与账号评分写入、回复、编辑和删除。
 - **运维/CLI**：不经过浏览器或设备码。操作员用 `gonavi-market-server -issue-session <github-id>` 显式签发 Bearer token（数据库 operator 凭据，仅打印一次）；`GET /api/v1/auth/session` 校验，`POST /api/v1/auth/logout` 吊销。
 
 ## 要删除

@@ -243,7 +243,7 @@ const DOC_ENTRIES: Omit<DocCatalogItem, 'searchText'>[] = [
   {
     slug: 'market-auth',
     title: '插件市场认证方向',
-    description: '桌面匿名只读、网站 GitHub 登录与运维 Bearer Token 的职责边界。',
+    description: '桌面无账号浏览/安装/匿名评分、网站 GitHub 登录与运维 Bearer Token 的职责边界。',
     group: '发布与运营',
     source: 'docs/plugins/market-auth.md',
     order: 34,

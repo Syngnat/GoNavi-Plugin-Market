@@ -299,6 +299,61 @@ func (m *memoryRepo) CreateRating(ctx context.Context, a Account, r Rating) (Rat
 	return r, nil
 }
 
+func (m *memoryRepo) UpsertAnonymousRating(ctx context.Context, installationID string, r Rating) (Rating, error) {
+	if !validAnonymousInstallationID(installationID) {
+		return Rating{}, ErrInvalid
+	}
+	if err := validateRating(r); err != nil {
+		return Rating{}, err
+	}
+	userID := anonymousUserID(installationID)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	found := false
+	for _, release := range m.releases {
+		if release.submission.PluginID != r.PluginID || release.submission.State != "published" {
+			continue
+		}
+		if release.owner == userID {
+			return Rating{}, ErrForbidden
+		}
+		if r.Version == "" || release.submission.Version == r.Version {
+			r.Version = release.submission.Version
+			found = true
+		}
+	}
+	if !found {
+		return Rating{}, ErrNotFound
+	}
+	now := time.Now().UTC()
+	for ratingID, current := range m.ratings {
+		if current.UserID != userID || current.PluginID != r.PluginID || current.ParentID != nil {
+			continue
+		}
+		current.Stars = r.Stars
+		current.Body = r.Body
+		current.Version = r.Version
+		current.Anonymous = true
+		current.UserName = ""
+		current.UpdatedAt = now
+		m.ratings[ratingID] = current
+		return current, nil
+	}
+	m.nextRatingID++
+	r.ID = m.nextRatingID
+	r.UserID = userID
+	r.UserName = ""
+	r.ParentID = nil
+	r.Anonymous = true
+	r.CreatedAt = now
+	r.UpdatedAt = now
+	m.ratings[r.ID] = r
+	if m.moderated[userID+"/"+r.PluginID] {
+		m.hidden[r.ID] = true
+	}
+	return r, nil
+}
+
 func (m *memoryRepo) UpdateRating(ctx context.Context, a Account, ratingID int64, r Rating) (Rating, error) {
 	if err := validateRating(r); err != nil {
 		return Rating{}, err

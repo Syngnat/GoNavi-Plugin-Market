@@ -68,6 +68,7 @@ export GONAVI_MARKET_DATABASE_URL='postgres://...'
 | POST | `/api/v1/plugins/{id}/ratings` | 登录用户发布评价，可多条（需 CSRF） |
 | PUT/DELETE | `/api/v1/plugins/{id}/ratings/{ratingId}` | 修改/删除自己的评价（需 CSRF） |
 | POST/DELETE | `/api/v1/plugins/{id}/ratings/{ratingId}/replies[/{replyId}]` | 发布/删除回复（需 CSRF） |
+| PUT | `/api/v1/plugins/{id}/rating/anonymous` | 安装实例匿名保存评分/评论（`X-GoNavi-Installation`） |
 | GET | `/api/v1/auth/web/session` | 网站登录态；返回 `authenticated/account/csrfToken` |
 | GET | `/api/v1/auth/web/start?returnTo=/publish` | 发起 GitHub 登录，303 到 GitHub |
 | POST | `/api/v1/auth/web/logout` | 退出（需 `X-GoNavi-CSRF`） |

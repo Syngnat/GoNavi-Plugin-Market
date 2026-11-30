@@ -16,6 +16,7 @@ type CatalogRepository interface {
 	Ratings(context.Context, string) ([]Rating, error)
 	PutRating(context.Context, Account, Rating) (Rating, error)
 	CreateRating(context.Context, Account, Rating) (Rating, error)
+	UpsertAnonymousRating(context.Context, string, Rating) (Rating, error)
 	UpdateRating(context.Context, Account, int64, Rating) (Rating, error)
 	DeleteRating(context.Context, Account, string) error
 	DeleteRatingByID(context.Context, Account, int64) error

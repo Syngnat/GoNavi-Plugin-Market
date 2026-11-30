@@ -65,6 +65,17 @@ func (f *httpFixture) request(method, path, role string, body io.Reader) *httpte
 	return response
 }
 
+func (f *httpFixture) anonymousRequest(method, path, installationID string, body io.Reader) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(method, "http://localhost:8090/api/v1"+path, body)
+	if installationID != "" {
+		request.Header.Set(anonymousInstallationHeader, installationID)
+	}
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	f.handler.ServeHTTP(response, request)
+	return response
+}
+
 func assertStatus(t *testing.T, r *httptest.ResponseRecorder, status int) {
 	t.Helper()
 	if r.Code != status {
@@ -260,5 +271,39 @@ func TestHTTPConcurrentRatingsAllowMultiple(t *testing.T) {
 	item, err := f.repo.Plugin(context.Background(), "acme.example")
 	if err != nil || item.RatingCount != 24 || item.RatingAverage != 4 {
 		t.Fatalf("aggregate=%+v err=%v", item, err)
+	}
+}
+
+func TestHTTPAnonymousRatingUpsertsOneReviewPerInstallation(t *testing.T) {
+	f := newHTTPFixture(t)
+	f.publish(t, "acme.example", "1.0.0", "")
+	path := "/plugins/acme.example/rating/anonymous"
+	assertStatus(t, f.anonymousRequest("PUT", path, "", strings.NewReader(`{"stars":5}`)), 400)
+	assertStatus(t, f.anonymousRequest("PUT", path, strings.Repeat("g", 43), strings.NewReader(`{"stars":0}`)), 400)
+
+	first := decodeResponse[Rating](t, f.anonymousRequest("PUT", path, strings.Repeat("g", 43), strings.NewReader(`{"stars":5,"body":"first","version":"1.0.0"}`)))
+	if first.ID == 0 || !first.Anonymous || first.UserName != "" || first.UserID == "" {
+		t.Fatalf("anonymous rating=%+v", first)
+	}
+	second := decodeResponse[Rating](t, f.anonymousRequest("PUT", path, strings.Repeat("g", 43), strings.NewReader(`{"stars":2,"body":"updated","version":"1.0.0"}`)))
+	if second.ID != first.ID || second.Stars != 2 || second.Body != "updated" {
+		t.Fatalf("anonymous upsert=%+v first=%+v", second, first)
+	}
+	other := decodeResponse[Rating](t, f.anonymousRequest("PUT", path, strings.Repeat("h", 43), strings.NewReader(`{"stars":4,"body":"other"}`)))
+	if other.ID == first.ID || other.UserID == first.UserID {
+		t.Fatalf("different installations shared identity: %+v %+v", other, first)
+	}
+	detail := decodeResponse[MarketPlugin](t, f.request("GET", "/plugins/acme.example", "", nil))
+	if detail.RatingCount != 2 || detail.RatingAverage != 3 {
+		t.Fatalf("aggregate=%+v", detail)
+	}
+	ratings := decodeResponse[[]Rating](t, f.request("GET", "/plugins/acme.example/ratings", "", nil))
+	if len(ratings) != 2 {
+		t.Fatalf("ratings=%+v", ratings)
+	}
+	for _, rating := range ratings {
+		if !rating.Anonymous || rating.UserName != "" {
+			t.Fatalf("public anonymous rating leaked identity: %+v", rating)
+		}
 	}
 }

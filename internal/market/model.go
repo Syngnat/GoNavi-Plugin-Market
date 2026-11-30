@@ -64,6 +64,7 @@ type Rating struct {
 	Stars     int       `json:"stars"`
 	Body      string    `json:"body"`
 	Version   string    `json:"version"`
+	Anonymous bool      `json:"anonymous,omitempty"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 	Replies   []Rating  `json:"replies,omitempty"`

@@ -8,12 +8,12 @@ import (
 	"github.com/lib/pq"
 )
 
-const ratingColumns = `r.id,r.user_id,COALESCE(u.login,''),r.plugin_id,r.parent_id,r.stars,r.body,r.version,r.created_at,r.updated_at`
+const ratingColumns = `r.id,r.user_id,COALESCE(u.login,''),COALESCE(u.anonymous,false),r.plugin_id,r.parent_id,r.stars,r.body,r.version,r.created_at,r.updated_at`
 
 func scanRating(row scanner) (Rating, error) {
 	var r Rating
 	var parent sql.NullInt64
-	err := row.Scan(&r.ID, &r.UserID, &r.UserName, &r.PluginID, &parent, &r.Stars, &r.Body, &r.Version, &r.CreatedAt, &r.UpdatedAt)
+	err := row.Scan(&r.ID, &r.UserID, &r.UserName, &r.Anonymous, &r.PluginID, &parent, &r.Stars, &r.Body, &r.Version, &r.CreatedAt, &r.UpdatedAt)
 	if parent.Valid {
 		id := parent.Int64
 		r.ParentID = &id
@@ -120,6 +120,83 @@ func (p *Postgres) CreateRating(ctx context.Context, a Account, r Rating) (Ratin
  RETURNING id,created_at,updated_at`,
 		r.UserID, r.PluginID, r.Stars, r.Body, r.Version).Scan(&r.ID, &r.CreatedAt, &r.UpdatedAt)
 	if err != nil {
+		return Rating{}, repositoryError(err)
+	}
+	if err = tx.Commit(); err != nil {
+		return Rating{}, repositoryError(err)
+	}
+	return r, nil
+}
+
+// UpsertAnonymousRating stores one anonymous review per installation and
+// plugin. The raw installation secret is never persisted; its hash is used as
+// a pseudonymous account id.
+func (p *Postgres) UpsertAnonymousRating(ctx context.Context, installationID string, r Rating) (Rating, error) {
+	if !validAnonymousInstallationID(installationID) {
+		return Rating{}, ErrInvalid
+	}
+	if err := validateRating(r); err != nil {
+		return Rating{}, err
+	}
+	userID := anonymousUserID(installationID)
+	tx, err := p.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Rating{}, repositoryError(err)
+	}
+	defer rollback(tx)
+	owner, err := requirePublished(ctx, tx, r.PluginID)
+	if err != nil {
+		return Rating{}, err
+	}
+	if owner == userID {
+		return Rating{}, ErrForbidden
+	}
+	version, err := ratingVersion(ctx, tx, r.PluginID, r.Version)
+	if err != nil {
+		return Rating{}, err
+	}
+	if _, err = tx.ExecContext(ctx, `INSERT INTO market_users(id,login,role,publisher_id,official,anonymous)
+ VALUES($1,'','user','',false,true) ON CONFLICT(id) DO NOTHING`, userID); err != nil {
+		return Rating{}, repositoryError(err)
+	}
+	var anonymous bool
+	if err = tx.QueryRowContext(ctx, "SELECT anonymous FROM market_users WHERE id=$1", userID).Scan(&anonymous); err != nil {
+		return Rating{}, repositoryError(err)
+	}
+	if !anonymous {
+		return Rating{}, ErrConflict
+	}
+	// Serialize concurrent first submissions from the same installation even
+	// though anonymous reviews do not have their own unique database index.
+	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", userID+"/"+r.PluginID); err != nil {
+		return Rating{}, repositoryError(err)
+	}
+	r.UserID = userID
+	r.UserName = ""
+	r.ParentID = nil
+	r.Anonymous = true
+	r.Version = version
+	var ratingID int64
+	err = tx.QueryRowContext(ctx, `SELECT id FROM market_ratings
+ WHERE user_id=$1 AND plugin_id=$2 AND parent_id IS NULL AND NOT deleted
+ ORDER BY updated_at DESC,id DESC LIMIT 1 FOR UPDATE`, userID, r.PluginID).Scan(&ratingID)
+	switch {
+	case err == nil:
+		r.ID = ratingID
+		if err = tx.QueryRowContext(ctx, `UPDATE market_ratings
+ SET stars=$1,body=$2,version=$3,updated_at=now() WHERE id=$4
+ RETURNING created_at,updated_at`, r.Stars, r.Body, r.Version, ratingID).Scan(&r.CreatedAt, &r.UpdatedAt); err != nil {
+			return Rating{}, repositoryError(err)
+		}
+	case err == sql.ErrNoRows:
+		if err = tx.QueryRowContext(ctx, `INSERT INTO market_ratings(user_id,plugin_id,stars,body,version,hidden)
+ SELECT $1,$2,$3,$4,$5,EXISTS(SELECT 1 FROM market_ratings
+  WHERE user_id=$1 AND plugin_id=$2 AND hidden)
+ RETURNING id,created_at,updated_at`,
+			r.UserID, r.PluginID, r.Stars, r.Body, r.Version).Scan(&r.ID, &r.CreatedAt, &r.UpdatedAt); err != nil {
+			return Rating{}, repositoryError(err)
+		}
+	default:
 		return Rating{}, repositoryError(err)
 	}
 	if err = tx.Commit(); err != nil {

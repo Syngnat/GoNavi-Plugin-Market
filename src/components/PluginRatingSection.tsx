@@ -513,7 +513,7 @@ export function PluginRatingSection({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                       <span className="font-medium break-all">
-                        {isMine ? '你' : rating.userName || `用户 ${rating.userId}`}
+                        {isMine ? '你' : rating.anonymous ? '匿名用户' : rating.userName || `用户 ${rating.userId}`}
                       </span>
                       {!editing && (
                         <span className="text-copper text-xs tracking-wide" aria-label={`${rating.stars} 星`}>

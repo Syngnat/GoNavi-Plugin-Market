@@ -251,6 +251,44 @@ func TestPostgresSessionsAndOAuthFlows(t *testing.T) {
 	}
 }
 
+func TestPostgresAnonymousRatingUpsertAndModeration(t *testing.T) {
+	p := postgresFixture(t)
+	ctx := context.Background()
+	publisher := pgAccount(t, p, "1", "publisher", "acme", false)
+	admin := pgAccount(t, p, "2", "admin", "", false)
+	submission := pgSubmit(t, p, publisher, "acme.example", "1.0.0")
+	if _, err := p.Review(ctx, admin, submission.ID, "approve", ""); err != nil {
+		t.Fatal(err)
+	}
+	installation := strings.Repeat("g", 43)
+	first, err := p.UpsertAnonymousRating(ctx, installation, Rating{PluginID: "acme.example", Stars: 5, Body: "first"})
+	if err != nil || !first.Anonymous || first.UserName != "" {
+		t.Fatalf("anonymous review=%+v err=%v", first, err)
+	}
+	second, err := p.UpsertAnonymousRating(ctx, installation, Rating{PluginID: "acme.example", Stars: 3, Body: "updated"})
+	if err != nil || second.ID != first.ID || second.Stars != 3 || second.Body != "updated" {
+		t.Fatalf("anonymous upsert=%+v first=%+v err=%v", second, first, err)
+	}
+	other, err := p.UpsertAnonymousRating(ctx, strings.Repeat("h", 43), Rating{PluginID: "acme.example", Stars: 4})
+	if err != nil || other.UserID == first.UserID {
+		t.Fatalf("anonymous identities collided: %+v %+v err=%v", other, first, err)
+	}
+	detail, err := p.Plugin(ctx, "acme.example")
+	if err != nil || detail.RatingCount != 2 || detail.RatingAverage != 3.5 {
+		t.Fatalf("anonymous aggregate=%+v err=%v", detail, err)
+	}
+	if err = p.HideRating(ctx, admin, "acme.example", first.UserID, "abuse"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = p.UpsertAnonymousRating(ctx, installation, Rating{PluginID: "acme.example", Stars: 5, Body: "after hide"}); err != nil {
+		t.Fatal(err)
+	}
+	detail, err = p.Plugin(ctx, "acme.example")
+	if err != nil || detail.RatingCount != 1 {
+		t.Fatal("hidden anonymous review was counted", err)
+	}
+}
+
 func TestPostgresOwnerPluginDeletePurgesReleasedRows(t *testing.T) {
 	p := postgresFixture(t)
 	ctx := context.Background()

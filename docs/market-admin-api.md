@@ -39,7 +39,7 @@ The command resolves the existing account (grant its role first), stores only th
 - POST /auth/logout revokes the presented bearer session and returns {"revoked":true}; later calls return 401.
 - Role changes take effect immediately because sessions carry no cached privileges.
 
-The desktop client is an anonymous read-only consumer: it lists the catalog, downloads artifacts and reads ratings, but does not log in, publish or write ratings. There are no device codes, consent pages, refresh tokens or client-submitted write endpoints.
+The desktop client stays accountless: it lists the catalog, downloads artifacts, reads ratings and may save one pseudonymous review per plugin using an installation-scoped `X-GoNavi-Installation` header. It does not log in, publish packages or manage account reviews. There are no device codes, consent pages or refresh tokens.
 
 ## Submit a prebuilt package
 
@@ -98,8 +98,9 @@ Approval/rejection requires pending_review; yank requires published. Repeated or
 
 ## Ratings and reports
 
-- GET /plugins/{id}/ratings lists visible top-level reviews. Each review carries an `id` and a display `userName` (the account's GitHub login; empty for accounts without one); its optional `replies` array contains one-level replies. Replies have `parentId` and `stars:0` and never contribute to the aggregate.
+- GET /plugins/{id}/ratings lists visible top-level reviews. Each review carries an `id` and a display `userName` (the account's GitHub login; empty for accounts without one); `anonymous:true` marks installation-scoped reviews. Its optional `replies` array contains one-level replies. Replies have `parentId` and `stars:0` and never contribute to the aggregate.
 - POST /plugins/{id}/ratings creates a review with {"stars":1..5,"body":"text","version":"1.0.0"}. Omit version to use the newest published version. Body is limited to 4,000 UTF-8 bytes. One account may create multiple reviews. The service derives `userId` from the authenticated session (website cookie or operator bearer token) and forbids author self-rating.
+- PUT /plugins/{id}/rating/anonymous accepts {"stars":1..5,"body":"text","version":"1.0.0"} plus a 43-character `X-GoNavi-Installation` header. The service stores only the SHA-256-derived pseudonymous account id and upserts one top-level review per installation/plugin. Anonymous writes are additionally rate-limited per installation.
 - PUT /plugins/{id}/ratings/{ratingId} edits the caller's top-level review; DELETE /plugins/{id}/ratings/{ratingId} deletes it. The older plugin-scoped PUT/DELETE /plugins/{id}/rating routes remain for compatibility.
 - POST /plugins/{id}/ratings/{ratingId}/replies accepts {"body":"..."} and creates a reply. DELETE /plugins/{id}/ratings/{ratingId}/replies/{replyId} deletes the caller's own reply.
 - POST /reports accepts {"pluginId":"example.viewer","reason":"..."}; reports are stored for operator triage. A report dashboard/list API is not yet supplied.

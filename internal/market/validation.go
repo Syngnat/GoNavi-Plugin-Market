@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/mod/semver"
@@ -96,6 +97,20 @@ func newSecret(bytes int) (string, error) {
 func secretHash(value string) string {
 	digest := sha256.Sum256([]byte(value))
 	return hex.EncodeToString(digest[:])
+}
+
+const anonymousInstallationHeader = "X-GoNavi-Installation"
+
+func validAnonymousInstallationID(value string) bool {
+	if len(value) != 43 || strings.IndexFunc(value, unicode.IsSpace) >= 0 {
+		return false
+	}
+	decoded, err := base64.RawURLEncoding.DecodeString(value)
+	return err == nil && len(decoded) == 32
+}
+
+func anonymousUserID(installationID string) string {
+	return "anon:" + secretHash("gonavi-anonymous-review:"+installationID)
 }
 
 func validatePublicURL(raw string) (string, bool, error) {

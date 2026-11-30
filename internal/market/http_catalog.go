@@ -216,6 +216,36 @@ func (s *Server) createRating(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, result)
 }
 
+func (s *Server) anonymousRating(w http.ResponseWriter, r *http.Request) {
+	installationID := r.Header.Get(anonymousInstallationHeader)
+	if !validAnonymousInstallationID(installationID) {
+		writeError(w, ErrInvalid)
+		return
+	}
+	if !s.allowAnonymousRating(installationID) {
+		w.Header().Set("Retry-After", "60")
+		writeAPIError(w, 429, "rate_limited")
+		return
+	}
+	var body struct {
+		Stars   int    `json:"stars"`
+		Body    string `json:"body"`
+		Version string `json:"version"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeError(w, err)
+		return
+	}
+	result, err := s.repo.UpsertAnonymousRating(r.Context(), installationID, Rating{
+		PluginID: r.PathValue("id"), Stars: body.Stars, Body: body.Body, Version: body.Version,
+	})
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, 200, result)
+}
+
 func (s *Server) updateRating(w http.ResponseWriter, r *http.Request) {
 	a, ok := s.account(w, r)
 	if !ok {

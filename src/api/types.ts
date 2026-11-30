@@ -65,11 +65,13 @@ export interface PluginReview {
   body: string;
 }
 
-/** 市场服务公开返回的一条真实评分；userId 由服务端会话派生，不接受客户端伪造。 */
+/** 市场服务公开返回的一条真实评分；userId 由服务端会话或匿名安装标识派生，不接受客户端伪造。 */
 export interface PluginRating {
   id: number;
   userId: string;
   userName?: string;
+  /** True for pseudonymous reviews submitted by a GoNavi installation. */
+  anonymous?: boolean;
   pluginId: string;
   parentId?: number;
   stars: number;
