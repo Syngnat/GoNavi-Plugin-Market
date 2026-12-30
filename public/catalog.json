@@ -160,6 +160,34 @@
       }
     },
     {
+      "id": "com.gonavi.a6api-ai",
+      "name": "A6API",
+      "description": "A6API（AI Token 交易平台）的 OpenAI 兼容供应商插件：Chat 请求以 SSE 流式转发到 A6API 网关，并提供账号面板（支持 GitHub / Google OAuth 与账号密码浏览器登录、余额查看、API Key 增删改与按密钥扫描可用模型）。",
+      "author": "GoNavi Project",
+      "publisherId": "gonavi",
+      "official": true,
+      "version": "1.0.0",
+      "category": "AI",
+      "minHostVersion": "1.1.5",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "updatedAt": "2026-12-30T10:39:20Z",
+      "icon": "hub",
+      "installSpec": "github:Syngnat/GoNavi-Plugin-Market@a6api-ai-provider-v1.0.0",
+      "repoUrl": "https://github.com/Syngnat/GoNavi-Plugin-Market",
+      "license": "Apache-2.0",
+      "artifact": {
+        "url": "https://github.com/Syngnat/GoNavi-Plugin-Market/releases/download/a6api-ai-provider-v1.0.0/gonavi-plugin-a6api-ai-1.0.0.zip",
+        "sha256": "90571bdb21a2f91186862a3152c020b56f42e17c32031dca6c5fc526e8eab5c5",
+        "sizeBytes": 15955965,
+        "platform": "all",
+        "version": "1.0.0"
+      }
+    },
+    {
       "id": "com.gonavi.background-image",
       "name": "背景图片",
       "description": "在设置中心「主题与配色 → 背景图片」原位管理工作台背景：上传自定义图片、启用开关、透明度与位置调整，并浏览、下载和管理内置图库。绘制与存储由宿主完成，插件未安装时保留入口并提示安装。",
