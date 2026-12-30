@@ -60,7 +60,11 @@ func (l *chromeLauncher) ensure(ctx context.Context) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if state, ok := readSession(l.dataDir); ok && probeCDP(state.Port) {
-		return nil
+		if probeOpenPage(state.Port) {
+			return nil
+		}
+		l.stopLocked(state)
+		waitForCDPStop(ctx, state.Port)
 	}
 	return l.start(ctx)
 }
@@ -106,13 +110,20 @@ func (l *chromeLauncher) start(ctx context.Context) error {
 func (l *chromeLauncher) stop() {
 	l.mu.Lock()
 	state, ok := readSession(l.dataDir)
-	process := l.process
-	l.process = nil
-	l.mu.Unlock()
-	_ = os.Remove(filepath.Join(l.dataDir, sessionFileName))
 	if !ok {
+		l.process = nil
+		l.mu.Unlock()
+		_ = os.Remove(filepath.Join(l.dataDir, sessionFileName))
 		return
 	}
+	l.stopLocked(state)
+	l.mu.Unlock()
+}
+
+func (l *chromeLauncher) stopLocked(state sessionState) {
+	process := l.process
+	l.process = nil
+	_ = os.Remove(filepath.Join(l.dataDir, sessionFileName))
 	if process != nil && process.Pid == state.PID {
 		_ = process.Kill()
 		_, _ = process.Wait()
@@ -182,6 +193,49 @@ func probeCDP(port int) bool {
 	_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 64<<10))
 	_ = response.Body.Close()
 	return response.StatusCode == http.StatusOK
+}
+
+// probeOpenPage verifies Chrome still has at least one open page target.
+// On macOS, clicking a window's red close button leaves Chrome alive with zero tabs.
+func probeOpenPage(port int) bool {
+	request, err := http.NewRequest(http.MethodGet, "http://127.0.0.1:"+strconv.Itoa(port)+"/json/list", nil)
+	if err != nil {
+		return false
+	}
+	client := devtoolsHTTPClient()
+	defer client.CloseIdleConnections()
+	response, err := client.Do(request)
+	if err != nil {
+		return false
+	}
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode != http.StatusOK {
+		return false
+	}
+	raw, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
+	if err != nil || len(raw) == 0 {
+		return false
+	}
+	var targets []cdpTarget
+	if json.Unmarshal(raw, &targets) != nil || len(targets) > cdpMaxListed {
+		return false
+	}
+	_, ok := pickTarget(targets)
+	return ok
+}
+
+func waitForCDPStop(ctx context.Context, port int) {
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if ctx.Err() != nil || !probeCDP(port) {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
 }
 
 func freePort() (int, error) {

@@ -321,6 +321,11 @@ function startPolling() {
         await loadAccount();
         return;
       }
+      if (data && data.state === 'closed') {
+        stopPolling();
+        setStatus('idle', '未登录');
+        return;
+      }
     } catch (error) {
       stopPolling();
       showError(error);

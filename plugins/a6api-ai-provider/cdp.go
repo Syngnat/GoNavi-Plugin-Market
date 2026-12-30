@@ -25,7 +25,10 @@ const (
 		`user:localStorage.getItem('user')||''})`
 )
 
-var errCDPUnavailable = errors.New("devtools endpoint unavailable")
+var (
+	errCDPUnavailable = errors.New("devtools endpoint unavailable")
+	errBrowserClosed  = errors.New("login browser closed")
+)
 
 // sessionSnapshot holds the panel session cookie and user identity read from
 // the private browser. Session cookies never leave the backend process.
@@ -138,19 +141,20 @@ func browserSocket(port int) (string, error) {
 }
 
 // snapshot reads the A6API session cookie and user metadata when the browser
-// holds an active sign-in. Missing browser or signed-out SPA returns ok=false.
+// holds an active sign-in. Returns errBrowserClosed when the login browser or
+// all of its page windows have been closed.
 func (s *cdpSource) snapshot(ctx context.Context) (sessionSnapshot, bool, error) {
 	state, ok := readSession(s.dataDir)
 	if !ok {
-		return sessionSnapshot{}, false, nil
+		return sessionSnapshot{}, false, errBrowserClosed
 	}
 	targets, err := s.targets(ctx, state.Port)
 	if err != nil {
-		return sessionSnapshot{}, false, nil
+		return sessionSnapshot{}, false, errBrowserClosed
 	}
 	target, ok := pickTarget(targets)
 	if !ok {
-		return sessionSnapshot{}, false, nil
+		return sessionSnapshot{}, false, errBrowserClosed
 	}
 	conn, err := s.dial(target.WebSocketDebuggerURL)
 	if err != nil {

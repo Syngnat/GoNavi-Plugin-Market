@@ -18,6 +18,7 @@ const (
 
 	stateReady     = "ready"
 	statePending   = "pending"
+	stateClosed    = "closed"
 	stateSignedOut = "signed_out"
 )
 
@@ -186,6 +187,10 @@ func (s *accountService) login(ctx context.Context, _ json.RawMessage) (any, err
 func (s *accountService) poll(ctx context.Context, _ json.RawMessage) (any, error) {
 	snap, ok, err := s.source.snapshot(ctx)
 	if err != nil {
+		if errors.Is(err, errBrowserClosed) {
+			s.chrome.stop()
+			return success(pollResult{State: stateClosed}), nil
+		}
 		return rejected(coded("cdp_unavailable", messageCDPUnavailable)), nil
 	}
 	if !ok {
@@ -206,6 +211,7 @@ func (s *accountService) poll(ctx context.Context, _ json.RawMessage) (any, erro
 	}); err != nil {
 		return rejected(coded("store_failed", messageStoreFailed)), nil
 	}
+	s.chrome.stop()
 	email := account.identityEmail()
 	if email == "" {
 		email = snap.Email
