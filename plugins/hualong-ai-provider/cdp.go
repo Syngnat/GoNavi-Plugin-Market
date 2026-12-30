@@ -26,7 +26,10 @@ const (
 		`auth_user:localStorage.getItem('auth_user')})`
 )
 
-var errCDPUnavailable = errors.New("devtools endpoint unavailable")
+var (
+	errCDPUnavailable = errors.New("devtools endpoint unavailable")
+	errBrowserClosed  = errors.New("login browser closed")
+)
 
 // tokenSet is the panel session as read from localStorage. It never leaves the
 // backend: only derived fields reach the window.
@@ -116,21 +119,21 @@ func browserSocket(port int) (string, error) {
 	return version.WebSocketDebuggerURL, nil
 }
 
-// tokens reports the panel session when the browser already holds one. A
-// missing browser, a closed port or a still-signed-out SPA is not an error:
-// those are the legitimate pending states the window polls through.
+// tokens reports the panel session when the browser already holds one.
+// Returns errBrowserClosed when the login browser or all of its page windows
+// have been closed.
 func (s *cdpSource) tokens(ctx context.Context) (tokenSet, bool, error) {
 	state, ok := readSession(s.dataDir)
 	if !ok {
-		return tokenSet{}, false, nil
+		return tokenSet{}, false, errBrowserClosed
 	}
 	targets, err := s.targets(ctx, state.Port)
 	if err != nil {
-		return tokenSet{}, false, nil
+		return tokenSet{}, false, errBrowserClosed
 	}
 	target, ok := pickTarget(targets)
 	if !ok {
-		return tokenSet{}, false, nil
+		return tokenSet{}, false, errBrowserClosed
 	}
 	conn, err := s.dial(target.WebSocketDebuggerURL)
 	if err != nil {

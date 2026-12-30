@@ -135,9 +135,13 @@ func TestProbeCDPDetectsALiveEndpoint(t *testing.T) {
 }
 
 // TestEnsureReusesALiveSession proves the reuse path never launches a browser:
-// the recorded port answers /json/version, so ensure returns immediately.
+// the recorded port answers /json/version and still has an open page in /json/list.
 func TestEnsureReusesALiveSession(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/json/list" {
+			_, _ = w.Write([]byte(`[{"type":"page","url":"https://api.hualong-ai.com/login","webSocketDebuggerUrl":"ws://127.0.0.1:1/devtools/page/1"}]`))
+			return
+		}
 		_, _ = w.Write([]byte(`{"Browser":"Chrome/141"}`))
 	}))
 	defer server.Close()
@@ -157,6 +161,24 @@ func TestEnsureReusesALiveSession(t *testing.T) {
 	state, ok := readSession(dir)
 	if !ok || state.Port != address.Port || state.PID != 4242 {
 		t.Fatalf("the session record was overwritten: %#v", state)
+	}
+}
+
+func TestProbeOpenPageDetectsWindowlessChrome(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/json/list" {
+			_, _ = w.Write([]byte(`[]`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"Browser":"Chrome/141"}`))
+	}))
+	defer server.Close()
+	address := server.Listener.Addr().(*net.TCPAddr)
+	if !probeCDP(address.Port) {
+		t.Fatal("expected /json/version to remain reachable")
+	}
+	if probeOpenPage(address.Port) {
+		t.Fatal("a windowless Chrome with zero page tabs must not be treated as open")
 	}
 }
 
