@@ -84,16 +84,19 @@ func serve(ctx context.Context) error {
 // implementation, so a missing entry fails this build rather than the window.
 func newHandlers(dispatcher *plugin.AIProviderDispatcher, account *accountService) map[string]plugin.Handler {
 	return map[string]plugin.Handler{
-		"provider":           dispatcher.Handle,
-		"account.login":      account.login,
-		"account.poll":       account.poll,
-		"account.status":     account.status,
-		"account.keys":       account.keys,
-		"account.groups":     account.groups,
-		"account.listModels": account.listModels,
-		"account.createKey":  account.createKey,
-		"account.updateKey":  account.updateKey,
-		"account.deleteKey":  account.deleteKey,
-		"account.logout":     account.logout,
+		"provider":                   dispatcher.Handle,
+		"account.login":              account.login,
+		"account.poll":               account.poll,
+		"account.status":             account.status,
+		"account.keys":               account.keys,
+		"account.groups":             account.groups,
+		"account.listModels":         account.listModels,
+		"account.createKey":          account.createKey,
+		"account.updateKey":          account.updateKey,
+		"account.deleteKey":          account.deleteKey,
+		"account.logout":             account.logout,
+		"account.benefits":           account.benefits,
+		"account.benefitsCredential": account.benefitsCredential,
+		"account.benefitsCheckin":    account.benefitsCheckin,
 	}
 }
