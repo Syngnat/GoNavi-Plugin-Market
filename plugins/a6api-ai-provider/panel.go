@@ -140,7 +140,7 @@ type panelClient struct {
 
 func newPanelClient() *panelClient {
 	transport := &http.Transport{
-		Proxy: nil,
+		Proxy: http.ProxyFromEnvironment,
 		DialContext: (&net.Dialer{
 			Timeout: 6 * time.Second, KeepAlive: 30 * time.Second,
 		}).DialContext,

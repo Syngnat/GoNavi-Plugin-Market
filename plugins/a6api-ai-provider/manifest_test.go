@@ -14,6 +14,7 @@ func TestManifestMatchesDeclaredProviderAndCommands(t *testing.T) {
 	var manifest struct {
 		ID          string   `json:"id"`
 		Name        string   `json:"name"`
+		Icon        string   `json:"icon"`
 		Permissions []string `json:"permissions"`
 		Window      struct {
 			Entry string `json:"entry"`
@@ -43,6 +44,9 @@ func TestManifestMatchesDeclaredProviderAndCommands(t *testing.T) {
 	}
 	if manifest.ID != "com.gonavi.a6api-ai" {
 		t.Fatalf("unexpected id: %q", manifest.ID)
+	}
+	if manifest.Icon != "" {
+		t.Fatalf("top-level icon must stay unset so GoNavi 1.2.8 resolves contributes.aiProviders icon under plugins/a6api-ai-provider/: got %q", manifest.Icon)
 	}
 	if len(manifest.Contributes.AIProviders) != 1 {
 		t.Fatalf("expected 1 aiProvider, got %d", len(manifest.Contributes.AIProviders))

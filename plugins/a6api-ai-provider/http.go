@@ -36,9 +36,9 @@ type upstreamRequest struct {
 }
 
 func newHTTPProvider() *httpProvider {
-	// Own the transport instead of inheriting environment proxies or shared defaults.
+	// Own the transport timeouts and connection settings while honoring host-injected proxy env vars.
 	transport := &http.Transport{
-		Proxy: nil,
+		Proxy: http.ProxyFromEnvironment,
 		DialContext: (&net.Dialer{
 			Timeout: 10 * time.Second, KeepAlive: 30 * time.Second,
 		}).DialContext,
