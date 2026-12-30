@@ -1,0 +1,301 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.gonavi.a6api-ai",
+  "name": "A6API",
+  "version": "1.0.0",
+  "description": "A6API（AI Token 交易平台）的 OpenAI 兼容供应商插件：Chat 请求以流式方式转发到 A6API 网关，并提供账号面板（支持 GitHub / Google OAuth 与账号密码浏览器登录、余额查看、API Key 增删改与按密钥扫描可用模型）。",
+  "author": "GoNavi",
+  "license": "Apache-2.0",
+  "permissions": [
+    "ai.providers",
+    "ui.html-panel"
+  ],
+  "backend": {
+    "default": {
+      "executable": "bin/plugin",
+      "runtime": "native"
+    }
+  },
+  "window": {
+    "entry": "ui/index.html",
+    "title": "A6API 账号",
+    "width": 760,
+    "height": 760
+  },
+  "contributes": {
+    "commands": [
+      {
+        "id": "provider",
+        "title": "A6API 供应商传输",
+        "effect": "read",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "protocolVersion",
+            "operation",
+            "providerId",
+            "requestId"
+          ],
+          "properties": {
+            "protocolVersion": {
+              "type": "integer",
+              "const": 1
+            },
+            "operation": {
+              "type": "string",
+              "enum": [
+                "start",
+                "pull",
+                "cancel"
+              ]
+            },
+            "providerId": {
+              "type": "string",
+              "const": "a6api"
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 43,
+              "maxLength": 43
+            },
+            "config": {
+              "type": "object"
+            },
+            "request": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "account.login",
+        "title": "A6API 打开登录浏览器",
+        "effect": "write",
+        "description": "启动（或复用）独立的 Chrome 窗口打开 A6API 登录页（支持 GitHub / Google OAuth 与账号登录），立即返回，不等待登录完成。",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "account.poll",
+        "title": "A6API 读取登录会话",
+        "effect": "read",
+        "description": "通过 CDP 读取 A6API 面板会话 Cookie 与用户标识；已登录则落盘并返回 ready，否则返回 pending。",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "account.status",
+        "title": "A6API 账号余额",
+        "effect": "read",
+        "description": "返回 A6API 账号余额与额度快照。",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "account.keys",
+        "title": "A6API API Key 列表",
+        "effect": "read",
+        "description": "返回当前账号的 API Key 列表。",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "account.groups",
+        "title": "A6API 密钥分组",
+        "effect": "read",
+        "description": "返回当前账号可选用的密钥分组。",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "account.listModels",
+        "title": "A6API 扫描可用模型",
+        "effect": "read",
+        "description": "用当前账号下每一把 API Key 各查询一次网关模型列表，返回合并去重后的模型 id。",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "account.createKey",
+        "title": "A6API 新建 API Key",
+        "effect": "write",
+        "description": "在当前账号下新建一把 API Key。",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "groupId": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "account.updateKey",
+        "title": "A6API 更新 API Key",
+        "effect": "write",
+        "description": "更新当前账号下一把 API Key 的名称或分组。",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "id",
+            "name"
+          ],
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "groupId": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "account.deleteKey",
+        "title": "A6API 删除 API Key",
+        "effect": "write",
+        "description": "删除当前账号下的一把 API Key。",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "account.logout",
+        "title": "A6API 退出登录",
+        "effect": "write",
+        "description": "清空本地账号存储并关闭本插件启动的 Chrome。",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    ],
+    "aiProviders": [
+      {
+        "id": "a6api",
+        "name": "A6API",
+        "command": "provider",
+        "icon": "icons/provider.png",
+        "defaultBaseUrl": "https://a6api.cc/v1",
+        "models": [
+          {
+            "id": "gpt-5.4",
+            "name": "GPT-5.4",
+            "contextWindow": 200000,
+            "maxOutputTokens": 16384
+          },
+          {
+            "id": "gpt-5.2",
+            "name": "GPT-5.2",
+            "contextWindow": 200000,
+            "maxOutputTokens": 16384
+          },
+          {
+            "id": "gpt-4.1",
+            "name": "GPT-4.1",
+            "contextWindow": 128000,
+            "maxOutputTokens": 16384
+          },
+          {
+            "id": "gpt-4o",
+            "name": "GPT-4o",
+            "contextWindow": 128000,
+            "maxOutputTokens": 16384
+          },
+          {
+            "id": "claude-sonnet-4-5",
+            "name": "Claude Sonnet 4.5",
+            "contextWindow": 200000,
+            "maxOutputTokens": 16384
+          },
+          {
+            "id": "claude-opus-4-1",
+            "name": "Claude Opus 4.1",
+            "contextWindow": 200000,
+            "maxOutputTokens": 16384
+          },
+          {
+            "id": "gemini-2.5-pro",
+            "name": "Gemini 2.5 Pro",
+            "contextWindow": 1000000,
+            "maxOutputTokens": 16384
+          },
+          {
+            "id": "gemini-2.5-flash",
+            "name": "Gemini 2.5 Flash",
+            "contextWindow": 1000000,
+            "maxOutputTokens": 16384
+          },
+          {
+            "id": "deepseek-chat",
+            "name": "DeepSeek Chat",
+            "contextWindow": 128000,
+            "maxOutputTokens": 16384
+          },
+          {
+            "id": "deepseek-reasoner",
+            "name": "DeepSeek Reasoner",
+            "contextWindow": 128000,
+            "maxOutputTokens": 16384
+          },
+          {
+            "id": "qwen3-max",
+            "name": "Qwen3 Max",
+            "contextWindow": 128000,
+            "maxOutputTokens": 16384
+          },
+          {
+            "id": "glm-4.7",
+            "name": "GLM-4.7",
+            "contextWindow": 128000,
+            "maxOutputTokens": 16384
+          }
+        ],
+        "supportsTools": true,
+        "supportsImages": false
+      }
+    ]
+  }
+}
