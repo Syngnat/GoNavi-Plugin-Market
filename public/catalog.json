@@ -137,7 +137,7 @@
       "author": "GoNavi Project",
       "publisherId": "gonavi",
       "official": true,
-      "version": "1.2.2",
+      "version": "1.2.3",
       "category": "AI",
       "minHostVersion": "1.1.5",
       "platforms": [
@@ -145,18 +145,17 @@
         "macos",
         "linux"
       ],
-      "updatedAt": "2026-11-04T01:23:11Z",
+      "updatedAt": "2026-12-30T12:24:00Z",
       "icon": "hub",
-      "installSpec": "github:Syngnat/GoNavi-Plugin-Market@hualong-ai-provider-v1.2.2",
+      "installSpec": "github:Syngnat/GoNavi-Plugin-Market@hualong-ai-provider-v1.2.3",
       "repoUrl": "https://github.com/Syngnat/GoNavi-Plugin-Market",
-      "contentDigest": "44ee8700dfb3e282426a0c13c8c2db1a801e10ca96b2adf10f7922bda94e896a",
       "license": "Apache-2.0",
       "artifact": {
-        "url": "https://github.com/Syngnat/GoNavi-Plugin-Market/releases/download/hualong-ai-provider-v1.2.2/gonavi-plugin-hualong-ai-1.2.2.zip",
-        "sha256": "b1970eb6d4dd8dfd317fef060fdf7988c1f44cc780d7cd13430b81e1a20c790b",
-        "sizeBytes": 15875274,
+        "url": "https://github.com/Syngnat/GoNavi-Plugin-Market/releases/download/hualong-ai-provider-v1.2.3/gonavi-plugin-hualong-ai-1.2.3.zip",
+        "sha256": "585de82809053cc673b4cd9305295276c6dde01ab6d4f2358f8e6b044c515082",
+        "sizeBytes": 15870992,
         "platform": "all",
-        "version": "1.2.2"
+        "version": "1.2.3"
       }
     },
     {
@@ -166,7 +165,7 @@
       "author": "GoNavi Project",
       "publisherId": "gonavi",
       "official": true,
-      "version": "1.0.1",
+      "version": "1.0.2",
       "category": "AI",
       "minHostVersion": "1.1.5",
       "platforms": [
@@ -174,17 +173,17 @@
         "macos",
         "linux"
       ],
-      "updatedAt": "2026-12-30T10:45:00Z",
+      "updatedAt": "2026-12-30T12:24:00Z",
       "icon": "hub",
-      "installSpec": "github:Syngnat/GoNavi-Plugin-Market@a6api-ai-provider-v1.0.1",
+      "installSpec": "github:Syngnat/GoNavi-Plugin-Market@a6api-ai-provider-v1.0.2",
       "repoUrl": "https://github.com/Syngnat/GoNavi-Plugin-Market",
       "license": "Apache-2.0",
       "artifact": {
-        "url": "https://github.com/Syngnat/GoNavi-Plugin-Market/releases/download/a6api-ai-provider-v1.0.1/gonavi-plugin-a6api-ai-1.0.1.zip",
-        "sha256": "7d128a2452aae02900681ea226ecaf91ed6e3b1e51bec47c355e7e55e82263f8",
-        "sizeBytes": 15956261,
+        "url": "https://github.com/Syngnat/GoNavi-Plugin-Market/releases/download/a6api-ai-provider-v1.0.2/gonavi-plugin-a6api-ai-1.0.2.zip",
+        "sha256": "3909e0135ec4ef62aa9972b450f237de649bd5cd04046482feabf6e17094fcf5",
+        "sizeBytes": 15956182,
         "platform": "all",
-        "version": "1.0.1"
+        "version": "1.0.2"
       }
     },
     {
