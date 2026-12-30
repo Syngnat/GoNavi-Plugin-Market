@@ -62,6 +62,9 @@ func TestManifestMatchesDeclaredProviderAndCommands(t *testing.T) {
 		t.Fatalf("model count mismatch: manifest=%d code=%d", len(p.Models), len(codeModels))
 	}
 	for i, model := range codeModels {
+		if model.ContextWindow < 1024 || model.ContextWindow > 262144 {
+			t.Fatalf("model[%d] contextWindow=%d outside market/host contract bounds [1024, 262144]", i, model.ContextWindow)
+		}
 		if p.Models[i].ID != model.ID || p.Models[i].Name != model.Name || p.Models[i].ContextWindow != model.ContextWindow || p.Models[i].MaxOutputTokens != model.MaxOutputTokens {
 			t.Fatalf("model[%d] mismatch: manifest=%+v code=%+v", i, p.Models[i], model)
 		}

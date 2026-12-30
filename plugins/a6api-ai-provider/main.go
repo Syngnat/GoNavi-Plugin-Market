@@ -19,7 +19,7 @@ const (
 
 	contextWindow128K = 128000
 	contextWindow200K = 200000
-	contextWindow1M   = 1000000
+	contextWindow256K = 262144
 	maxOutputTokens   = 16384
 )
 
@@ -44,8 +44,8 @@ func providerModels() []plugin.AIModel {
 		{ID: "gpt-4o", Name: "GPT-4o", ContextWindow: contextWindow128K, MaxOutputTokens: maxOutputTokens},
 		{ID: "claude-sonnet-4-5", Name: "Claude Sonnet 4.5", ContextWindow: contextWindow200K, MaxOutputTokens: maxOutputTokens},
 		{ID: "claude-opus-4-1", Name: "Claude Opus 4.1", ContextWindow: contextWindow200K, MaxOutputTokens: maxOutputTokens},
-		{ID: "gemini-2.5-pro", Name: "Gemini 2.5 Pro", ContextWindow: contextWindow1M, MaxOutputTokens: maxOutputTokens},
-		{ID: "gemini-2.5-flash", Name: "Gemini 2.5 Flash", ContextWindow: contextWindow1M, MaxOutputTokens: maxOutputTokens},
+		{ID: "gemini-2.5-pro", Name: "Gemini 2.5 Pro", ContextWindow: contextWindow256K, MaxOutputTokens: maxOutputTokens},
+		{ID: "gemini-2.5-flash", Name: "Gemini 2.5 Flash", ContextWindow: contextWindow256K, MaxOutputTokens: maxOutputTokens},
 		{ID: "deepseek-chat", Name: "DeepSeek Chat", ContextWindow: contextWindow128K, MaxOutputTokens: maxOutputTokens},
 		{ID: "deepseek-reasoner", Name: "DeepSeek Reasoner", ContextWindow: contextWindow128K, MaxOutputTokens: maxOutputTokens},
 		{ID: "qwen3-max", Name: "Qwen3 Max", ContextWindow: contextWindow128K, MaxOutputTokens: maxOutputTokens},
