@@ -47,7 +47,7 @@ func newTestService(t *testing.T, source tokenSource, baseURL string) *accountSe
 	}
 }
 
-// panelStub is a local stand-in for api.hualong.online. Nothing here reaches the
+// panelStub is a local stand-in for api.hualong-ai.com. Nothing here reaches the
 // network: httptest binds 127.0.0.1 on an ephemeral port.
 type panelStub struct {
 	mu       sync.Mutex

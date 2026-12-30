@@ -89,7 +89,7 @@ func TestGenerateUsesDefaultGatewayWhenBaseURLEmpty(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if target != "https://api.hualong.online/v1/chat/completions" {
+	if target != "https://api.hualong-ai.com/v1/chat/completions" {
 		t.Fatalf("unexpected endpoint: %q", target)
 	}
 	if completion.FinishReason != "stop" || len(*deltas) != 2 {
@@ -257,7 +257,7 @@ func TestCompletionURLValidation(t *testing.T) {
 		want   string
 		reject bool
 	}{
-		{"default gateway", "", "https://api.hualong.online/v1/chat/completions", false},
+		{"default gateway", "", "https://api.hualong-ai.com/v1/chat/completions", false},
 		{"https base", "https://proxy.example/v1/", "https://proxy.example/v1/chat/completions", false},
 		{"http base", "http://127.0.0.1:8080/v1", "http://127.0.0.1:8080/v1/chat/completions", false},
 		{"userinfo", "https://user:pass@proxy.example/v1", "", true},

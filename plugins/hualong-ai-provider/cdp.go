@@ -13,8 +13,9 @@ import (
 
 const (
 	// panelOrigin owns the localStorage tokens the plugin needs.
-	panelOrigin  = "https://api.hualong.online"
-	cdpTimeout   = 4 * time.Second
+	panelOrigin       = "https://api.hualong-ai.com"
+	legacyPanelOrigin = "https://api.hualong.online"
+	cdpTimeout        = 4 * time.Second
 	cdpMaxListed = 32
 	// tokenExpression reads the four documented keys in one round trip. The
 	// expression is a fixed literal: no user input is interpolated into it.
@@ -168,8 +169,10 @@ func (s *cdpSource) targets(ctx context.Context, port int) ([]cdpTarget, error) 
 	return targets, nil
 }
 
-// pickTarget prefers the panel SPA, then any page that exposes a debugger URL.
+// pickTarget prefers the current panel SPA, then the legacy panel domain, then any page with a debugger URL.
 func pickTarget(targets []cdpTarget) (cdpTarget, bool) {
+	var legacy cdpTarget
+	foundLegacy := false
 	var fallback cdpTarget
 	found := false
 	for _, target := range targets {
@@ -179,9 +182,15 @@ func pickTarget(targets []cdpTarget) (cdpTarget, bool) {
 		if strings.HasPrefix(target.URL, panelOrigin) {
 			return target, true
 		}
+		if !foundLegacy && strings.HasPrefix(target.URL, legacyPanelOrigin) {
+			legacy, foundLegacy = target, true
+		}
 		if !found {
 			fallback, found = target, true
 		}
+	}
+	if foundLegacy {
+		return legacy, true
 	}
 	return fallback, found
 }

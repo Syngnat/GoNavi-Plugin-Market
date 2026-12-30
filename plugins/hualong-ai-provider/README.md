@@ -1,6 +1,6 @@
 # 華龍算力 AI 供应商插件
 
-把 GoNavi 的对话请求以 OpenAI 兼容的流式协议转发到 [華龍算力](https://api.hualong.online) 网关。
+把 GoNavi 的对话请求以 OpenAI 兼容的流式协议转发到 [華龍算力](https://api.hualong-ai.com) 网关。
 插件本身不实现模型，只做 `start` / `pull` / `cancel` 三种操作上的传输与 SSE 解析。
 
 ## 能力
@@ -16,7 +16,7 @@
 
 | 字段 | 说明 |
 |---|---|
-| `baseUrl` | 留空时使用默认网关 `https://api.hualong.online/v1`；填写时指向自建代理，仍按 `completionURL` 规则拼接 `/chat/completions` |
+| `baseUrl` | 留空时使用默认网关 `https://api.hualong-ai.com/v1`；填写时指向自建代理，仍按 `completionURL` 规则拼接 `/chat/completions` |
 | `apiKey` | 以 `Authorization: Bearer <apiKey>` 发送，**只能**来自宿主注入，插件内无任何硬编码密钥 |
 | `model` | 必须是上面 12 个模型 id 之一 |
 | `headers` | 逐条写入上游请求头 |
@@ -37,7 +37,7 @@
 
 | 命令 | 作用 |
 |---|---|
-| `account.login` | 启动（或复用）独立 Chrome，打开 `https://api.hualong.online/login`，立即返回 `{started:true}`，不等待登录 |
+| `account.login` | 启动（或复用）独立 Chrome，打开 `https://api.hualong-ai.com/login`，立即返回 `{started:true}`，不等待登录 |
 | `account.poll` | 经 CDP 读取面板 `localStorage`；读到 `auth_token` 则落盘并返回 `{state:"ready",user}`，否则 `{state:"pending"}` |
 | `account.status` | 返回余额快照（email / balance / frozen / totalRecharged / concurrency / status / expiresAt）；未登录返回 `{state:"signed_out"}` |
 | `account.keys` | 返回 Key 列表（id / name / key / status / groupName / rateMultiplier / platform / quota / quotaUsed / lastUsedAt） |
@@ -75,7 +75,7 @@ go run ./cmd/buildtool \
 
 ## 测试
 
-测试全部使用 `httptest` 与可替换的 `RoundTripper`，不会连接真实的 `api.hualong.online`。
+测试全部使用 `httptest` 与可替换的 `RoundTripper`，不会连接真实的 `api.hualong-ai.com`。
 覆盖 manifest 结构、默认与自定义 `baseUrl`、SSE 增量聚合、usage、工具调用组装，
 以及非 200 / 非 SSE 上游不泄漏响应体。
 

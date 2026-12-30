@@ -9,7 +9,7 @@ import (
 )
 
 func TestParseTokenSetExtractsEveryPanelKey(t *testing.T) {
-	raw := `{"href":"https://api.hualong.online/login",` +
+	raw := `{"href":"https://api.hualong-ai.com/login",` +
 		`"auth_token":"` + testCanaryAccess + `",` +
 		`"refresh_token":"` + testCanaryRefresh + `",` +
 		`"token_expires_at":"1760003600000",` +
@@ -64,6 +64,14 @@ func TestPickTargetPrefersThePanelPage(t *testing.T) {
 	if !ok || target.WebSocketDebuggerURL != "ws://127.0.0.1:1/devtools/page/PANEL" {
 		t.Fatalf("expected the panel page, got %#v", target)
 	}
+	legacyTargets := []cdpTarget{
+		{Type: "page", URL: "https://example.test/", WebSocketDebuggerURL: "ws://127.0.0.1:1/devtools/page/OTHER"},
+		{Type: "page", URL: legacyPanelOrigin + "/login", WebSocketDebuggerURL: "ws://127.0.0.1:1/devtools/page/LEGACY"},
+	}
+	legacyTarget, ok := pickTarget(legacyTargets)
+	if !ok || legacyTarget.WebSocketDebuggerURL != "ws://127.0.0.1:1/devtools/page/LEGACY" {
+		t.Fatalf("expected the legacy panel page, got %#v", legacyTarget)
+	}
 	if _, ok = pickTarget(nil); ok {
 		t.Fatal("an empty target list has no page")
 	}
@@ -75,7 +83,7 @@ func TestPickTargetPrefersThePanelPage(t *testing.T) {
 // TestEvaluateReadsTokensFromCDP drives the whole CDP path against a local
 // socket stub: one masked request out, one CDP result frame back.
 func TestEvaluateReadsTokensFromCDP(t *testing.T) {
-	payload := `{"href":"https://api.hualong.online/login",` +
+	payload := `{"href":"https://api.hualong-ai.com/login",` +
 		`"auth_token":"` + testCanaryAccess + `",` +
 		`"refresh_token":"` + testCanaryRefresh + `",` +
 		`"token_expires_at":"1760003600000","auth_user":"{\"id\":43,\"email\":\"user@example.test\"}"}`

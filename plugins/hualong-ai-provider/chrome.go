@@ -22,7 +22,7 @@ const (
 	chromeProfileName = "chrome-profile"
 	sessionFileName   = "session.json"
 	// loginURL is the 華龍 panel SPA route that writes the tokens into localStorage.
-	loginURL          = "https://api.hualong.online/login"
+	loginURL          = "https://api.hualong-ai.com/login"
 	chromeStartBudget = 8 * time.Second
 	chromeProbeTime   = 2 * time.Second
 	chromeProbePause  = 150 * time.Millisecond

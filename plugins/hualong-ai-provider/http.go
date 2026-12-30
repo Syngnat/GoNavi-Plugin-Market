@@ -17,7 +17,7 @@ import (
 const (
 	responseHeaderTimeout = 15 * time.Second
 	// defaultBaseURL is the 華龍算力 gateway. start.Config.BaseURL overrides it when set.
-	defaultBaseURL = "https://api.hualong.online/v1"
+	defaultBaseURL = "https://api.hualong-ai.com/v1"
 )
 
 type httpProvider struct{ client *http.Client }
@@ -36,9 +36,9 @@ type upstreamRequest struct {
 }
 
 func newHTTPProvider() *httpProvider {
-	// Own the transport instead of inheriting environment proxies or shared defaults.
+	// Own the transport timeouts and connection settings while honoring host-injected proxy env vars.
 	transport := &http.Transport{
-		Proxy: nil,
+		Proxy: http.ProxyFromEnvironment,
 		DialContext: (&net.Dialer{
 			Timeout: 10 * time.Second, KeepAlive: 30 * time.Second,
 		}).DialContext,

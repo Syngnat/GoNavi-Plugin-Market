@@ -16,7 +16,7 @@ import (
 const (
 	// panelBaseURL is the 華龍 panel API. Only the account module talks to it;
 	// chat traffic keeps using the gateway base URL from the host config.
-	panelBaseURL     = "https://api.hualong.online"
+	panelBaseURL     = "https://api.hualong-ai.com"
 	panelTimeout     = 8 * time.Second
 	panelMaxBytes    = 1 << 20
 	panelKeyPageSize = 50
@@ -104,7 +104,7 @@ type panelClient struct {
 
 func newPanelClient() *panelClient {
 	transport := &http.Transport{
-		Proxy: nil,
+		Proxy: http.ProxyFromEnvironment,
 		DialContext: (&net.Dialer{
 			Timeout: 5 * time.Second, KeepAlive: 30 * time.Second,
 		}).DialContext,
