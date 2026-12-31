@@ -554,7 +554,7 @@ func (c *panelClient) updateKey(ctx context.Context, cred sessionCred, id int64,
 }
 
 func (c *panelClient) deleteKey(ctx context.Context, cred sessionCred, id int64) error {
-	_, err := c.doJSON(ctx, cred, http.MethodDelete, "/api/token/"+strconv.FormatInt(id, 10)+"/", nil)
+	_, err := c.doJSON(ctx, cred, http.MethodDelete, "/api/token/"+strconv.FormatInt(id, 10), nil)
 	return err
 }
 

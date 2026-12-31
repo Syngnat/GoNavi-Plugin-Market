@@ -92,9 +92,12 @@ func TestAccountFlowWithMockNewAPIServer(t *testing.T) {
 		case r.Method == http.MethodPut && r.URL.Path == "/api/token/":
 			_ = json.NewDecoder(r.Body).Decode(&updatedPayload)
 			_, _ = w.Write([]byte(`{"success":true,"data":null}`))
-		case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/api/token/"):
-			deletedID = strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/token/"), "/")
+		case r.Method == http.MethodDelete && r.URL.Path == "/api/token/2":
+			deletedID = "2"
 			_, _ = w.Write([]byte(`{"success":true,"data":null}`))
+		case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/api/token/") && strings.HasSuffix(r.URL.Path, "/"):
+			w.Header().Set("Location", strings.TrimSuffix(r.URL.Path, "/"))
+			w.WriteHeader(http.StatusTemporaryRedirect)
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -167,7 +170,7 @@ func TestAccountFlowWithMockNewAPIServer(t *testing.T) {
 		t.Fatalf("updateKey did not preserve existing token settings: %+v", updatedPayload)
 	}
 
-	// Delete key calls DELETE /api/token/2/.
+	// Delete key calls DELETE /api/token/2 (no trailing slash, avoiding 307 redirect).
 	rawDeleted, _ := svc.deleteKey(context.Background(), json.RawMessage(`{"id":2}`))
 	if !rawDeleted.(outcome).OK || deletedID != "2" {
 		t.Fatalf("deleteKey failed: out=%+v deletedID=%q", rawDeleted, deletedID)

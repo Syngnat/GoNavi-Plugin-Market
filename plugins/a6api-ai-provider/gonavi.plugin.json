@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "com.gonavi.a6api-ai",
   "name": "A6API",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "A6API（AI Token 交易平台）的 OpenAI 兼容供应商插件：Chat 请求以流式方式转发到 A6API 网关，并提供账号面板（支持 GitHub / Google OAuth 与账号密码浏览器登录、余额查看、API Key 增删改与按密钥扫描可用模型）。",
   "author": "GoNavi",
   "license": "Apache-2.0",
